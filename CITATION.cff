@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Coastal AMR Observatory"
+message: "Please cite this repository as:"
+authors:
+  - family-names: "Bentes"
+    given-names: "João"
+abstract: "Coastal sediment and aquaculture metagenomics: antimicrobial resistance signals and mobile elements across public Mediterranean studies. Design stage."
+repository-code: "https://github.com/JB5000/coastal-amr-observatory"
+license: "MIT"
+url: "https://github.com/JB5000/coastal-amr-observatory"
