@@ -22,11 +22,12 @@ class SummarizeRunsTests(unittest.TestCase):
             )
             self.assertEqual(summarize(path), {"Banyuls": 1, "RFormosa": 2})
 
-    def test_empty_table_gives_no_stations(self) -> None:
+    def test_empty_table_is_refused_by_the_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "runs.tsv"
             path.write_text("run_accession\tstation\tsource_route\n", encoding="utf-8")
-            self.assertEqual(summarize(path), {})
+            with self.assertRaises(ValueError):
+                summarize(path)
 
 
 if __name__ == "__main__":
