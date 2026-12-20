@@ -2,10 +2,19 @@
 
 **Status: design stage.** The public dataset subset has not been chosen
 yet, so there is no pipeline and no result to show in this repository
-yet. This file records the question and the selection criteria the
+yet. Verified EMO BON sediment candidates are listed in
+`docs/DATASET_CANDIDATES.md` with a proposed first subset in
+`docs/DECISION.md`, both pending the project owner's decision. This file records the question and the selection criteria the
 first version will follow, and it will be replaced by the full
 plain-language README (question, data, command, results, limitations)
 once the first studies run end to end.
+
+Design documents prepared so far: `docs/DATASET_CANDIDATES.md`,
+`docs/DATASET_SELECTION.md`, `docs/DECISION.md`, `docs/FIRST_RUN.md`,
+`docs/TOOLING.md`, `docs/MAG_QUALITY.md` and `docs/REPORT_TEMPLATE.md`,
+plus the tested input checkers in `scripts/` (`check_run_table.py`,
+`summarize_runs.py`). No data has been downloaded and no pipeline
+has run yet.
 
 ## Question
 
