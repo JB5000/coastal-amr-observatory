@@ -1,0 +1,60 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from check_mag_table import check, computed_tier
+
+HEADER = "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\n"
+
+
+def write(directory: str, body: str) -> Path:
+    path = Path(directory) / "mags.tsv"
+    path.write_text(HEADER + body, encoding="utf-8")
+    return path
+
+
+class ComputedTierTests(unittest.TestCase):
+    def test_mimag_boundaries(self) -> None:
+        self.assertEqual(computed_tier(95, 3, True, 20), "high")
+        self.assertEqual(computed_tier(90, 3, True, 20), "medium")  # >90 required for high
+        self.assertEqual(computed_tier(95, 5, True, 20), "medium")  # <5 required for high
+        self.assertEqual(computed_tier(95, 3, False, 20), "medium")  # rRNA missing
+        self.assertEqual(computed_tier(95, 3, True, 17), "medium")  # <18 tRNAs
+        self.assertEqual(computed_tier(49, 3, True, 20), "low")
+        self.assertEqual(computed_tier(80, 10, True, 20), "low")  # <10 required for medium
+
+
+class CheckMagTableTests(unittest.TestCase):
+    def test_valid_rows_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\n"
+                "MAG2\t70\t7\tfalse\tfalse\tfalse\t5\tmedium\n",
+            )
+            self.assertEqual(check(path), [])
+
+    def test_mislabelled_tier_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "MAG1\t70\t7\tfalse\tfalse\tfalse\t5\thigh\n")
+            problems = check(path)
+            self.assertTrue(any("compute 'medium'" in p for p in problems))
+
+    def test_duplicate_and_bad_numbers_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\n"
+                "MAG1\t150\t3\ttrue\ttrue\ttrue\t20\thigh\n",
+            )
+            problems = check(path)
+            self.assertTrue(any("duplicate mag_id" in p for p in problems))
+            self.assertTrue(any("outside 0-100" in p for p in problems))
+
+
+if __name__ == "__main__":
+    unittest.main()
