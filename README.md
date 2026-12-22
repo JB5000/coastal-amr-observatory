@@ -16,6 +16,12 @@ plus the tested input checkers in `scripts/` (`check_run_table.py`,
 `summarize_runs.py`). No data has been downloaded and no pipeline
 has run yet.
 
+Scripts prepared so far (all tested, none run on real data yet):
+`scripts/check_run_table.py`, `scripts/summarize_runs.py`,
+`scripts/check_mag_table.py`, `scripts/summarize_mags.py`,
+`scripts/check_amr_signals.py`, `scripts/summarize_signals.py` and
+`scripts/freeze_block.py`.
+
 ## Question
 
 In coastal sediments and aquaculture settings in the Mediterranean, in
