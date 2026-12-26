@@ -7,7 +7,8 @@ are seen.
 
 ## Columns printed for every MAG
 
-Completeness, contamination, presence/length of 5S, 16S and 23S
+Station (joined from the run table at build time, never typed
+per MAG), completeness, contamination, presence/length of 5S, 16S and 23S
 rRNA genes, and tRNA count — beside the MAG identifier in every
 table and figure, never in a separate file nobody opens.
 

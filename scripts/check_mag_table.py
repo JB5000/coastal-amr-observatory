@@ -24,6 +24,7 @@ REQUIRED = [
     "rrna_23s",
     "trna_count",
     "tier",
+    "station",
 ]
 TRUTHY = {"true", "yes", "1", "present", "y"}
 TIERS = {"high", "medium", "low"}
@@ -58,6 +59,8 @@ def check(path: Path) -> list[str]:
         if mag_id in seen:
             problems.append(f"row {number}: duplicate mag_id {mag_id}")
         seen.add(mag_id)
+        if not (row.get("station") or "").strip():
+            problems.append(f"row {number}: empty station")
         try:
             completeness = float(row.get("completeness") or "")
             contamination = float(row.get("contamination") or "")

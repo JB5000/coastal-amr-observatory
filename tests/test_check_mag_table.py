@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from check_mag_table import check, computed_tier
 
-HEADER = "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\n"
+HEADER = "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\tstation\n"
 
 
 def write(directory: str, body: str) -> Path:
@@ -33,14 +33,14 @@ class CheckMagTableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(
                 tmp,
-                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\n"
-                "MAG2\t70\t7\tfalse\tfalse\tfalse\t5\tmedium\n",
+                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\tRFormosa\n"
+                "MAG2\t70\t7\tfalse\tfalse\tfalse\t5\tmedium\tRFormosa\n",
             )
             self.assertEqual(check(path), [])
 
     def test_mislabelled_tier_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            path = write(tmp, "MAG1\t70\t7\tfalse\tfalse\tfalse\t5\thigh\n")
+            path = write(tmp, "MAG1\t70\t7\tfalse\tfalse\tfalse\t5\thigh\tRFormosa\n")
             problems = check(path)
             self.assertTrue(any("compute 'medium'" in p for p in problems))
 
@@ -48,8 +48,8 @@ class CheckMagTableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(
                 tmp,
-                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\n"
-                "MAG1\t150\t3\ttrue\ttrue\ttrue\t20\thigh\n",
+                "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\tRFormosa\n"
+                "MAG1\t150\t3\ttrue\ttrue\ttrue\t20\thigh\tRFormosa\n",
             )
             problems = check(path)
             self.assertTrue(any("duplicate mag_id" in p for p in problems))
