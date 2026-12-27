@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,31 @@ class SummarizeSignalsTests(unittest.TestCase):
             path = write(tmp, "MAG1\tctg1\tother\tgeneX\tctx\n")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeSignalsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_signals.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_counts_including_zero_type(self) -> None:
+        result = self._run_cli("MAG1\tctg1\tamr\ttetA\tplasmid-like\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["amr: 1", "mobile_element: 0", "mags: 1", "total: 1"],
+        )
+
+    def test_cli_invalid_table_fails(self) -> None:
+        result = self._run_cli("MAG1\tctg1\tother\tgeneX\tctx\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
