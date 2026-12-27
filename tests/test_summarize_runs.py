@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,33 @@ class SummarizeRunsTests(unittest.TestCase):
             path.write_text("run_accession\tstation\tsource_route\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeRunsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text("run_accession\tstation\tsource_route\n" + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_runs.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_sorted_counts_and_total(self) -> None:
+        result = self._run_cli(
+            "ERR1\tRFormosa\tENA\nERR2\tBanyuls\tENA\nERR3\tRFormosa\tENA\n"
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(), ["Banyuls: 1", "RFormosa: 2", "total: 3"]
+        )
+
+    def test_cli_empty_table_fails(self) -> None:
+        result = self._run_cli("")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
