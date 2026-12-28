@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -48,6 +49,31 @@ class CheckRunTableTests(unittest.TestCase):
             self.assertTrue(any("empty station" in p for p in check(path, {"RFormosa"})))
             empty = write_table(tmp, "")
             self.assertEqual(check(empty, {"RFormosa"}), ["run table has no data rows"])
+
+
+class CheckRunTableCliTests(unittest.TestCase):
+    def _run_cli(self, body: str, extra: list[str] | None = None) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_run_table.py"), str(path), *extra] if extra else [sys.executable, str(ROOT / "scripts" / "check_run_table.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("ERR1\tRFormosa\tENA\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: run table satisfies the frozen selection columns.")
+
+    def test_cli_custom_stations_flag(self) -> None:
+        body = "ERR1\tElsewhere\tENA\n"
+        rejected = self._run_cli(body)
+        self.assertEqual(rejected.returncode, 1)
+        self.assertTrue(rejected.stdout.startswith("FAIL:"))
+        accepted = self._run_cli(body, ["--stations", "Elsewhere,RFormosa"])
+        self.assertEqual(accepted.returncode, 0, msg=accepted.stderr)
+
 
 
 if __name__ == "__main__":
