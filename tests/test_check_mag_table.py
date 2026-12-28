@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -54,6 +55,27 @@ class CheckMagTableTests(unittest.TestCase):
             problems = check(path)
             self.assertTrue(any("duplicate mag_id" in p for p in problems))
             self.assertTrue(any("outside 0-100" in p for p in problems))
+
+
+class CheckMagTableCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_mag_table.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("MAG1\t95\t3\ttrue\ttrue\ttrue\t20\thigh\tRFormosa\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: every MAG tier matches its MIMAG columns.")
+
+    def test_cli_mislabelled_tier_fails(self) -> None:
+        result = self._run_cli("MAG1\t70\t7\tfalse\tfalse\tfalse\t5\thigh\tRFormosa\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
