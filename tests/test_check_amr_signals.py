@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -34,6 +35,28 @@ class CheckAmrSignalsTests(unittest.TestCase):
             self.assertTrue(any("signal_type" in p for p in problems))
             self.assertTrue(any("empty context_note" in p for p in problems))
             self.assertTrue(any("duplicate signal" in p for p in problems))
+
+
+class CheckAmrSignalsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_amr_signals.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("MAG1\tctg1\tamr\ttetA\tplasmid-like context\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: signal table satisfies the AMR_SIGNALS.md format.")
+
+    def test_cli_bad_type_fails(self) -> None:
+        result = self._run_cli("MAG1\tctg1\tother\tgeneX\tctx\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL:", result.stdout)
+        self.assertIn("signal_type", result.stdout)
+
 
 
 if __name__ == "__main__":
