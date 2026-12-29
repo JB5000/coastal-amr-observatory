@@ -59,5 +59,36 @@ class CheckAmrSignalsCliTests(unittest.TestCase):
 
 
 
+class CompositeKeyTests(unittest.TestCase):
+    def test_same_signal_under_other_type_is_not_a_duplicate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "MAG1\tctg1\tamr\tgeneX\tctx one\n"
+                "MAG1\tctg1\tmobile_element\tgeneX\tctx one\n",
+            )
+            self.assertEqual(check(path), [])
+
+    def test_context_note_is_not_part_of_the_duplicate_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "MAG1\tctg1\tamr\tgeneX\tctx one\n"
+                "MAG1\tctg1\tamr\tgeneX\ta different context\n",
+            )
+            problems = check(path)
+            self.assertTrue(any("duplicate signal" in p for p in problems))
+
+    def test_padded_mag_duplicates_after_stripping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "MAG1\tctg1\tamr\tgeneX\tctx\n"
+                " MAG1 \tctg1\tamr\tgeneX\tctx\n",
+            )
+            problems = check(path)
+            self.assertTrue(any("duplicate signal" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
