@@ -76,5 +76,29 @@ class CheckRunTableCliTests(unittest.TestCase):
 
 
 
+class RunTableToleranceTests(unittest.TestCase):
+    def test_whitespace_is_stripped_before_duplicate_and_station_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, " ERR1 \t RFormosa \t ENA \nERR1\tBanyuls\tENA\n")
+            problems = check(path, {"RFormosa", "Banyuls"})
+            self.assertTrue(any("duplicate run_accession ERR1" in p for p in problems))
+            self.assertFalse(any("empty" in p for p in problems))
+
+    def test_crlf_line_endings_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_bytes(b"run_accession\tstation\tsource_route\r\nERR1\tRFormosa\tENA\r\n")
+            self.assertEqual(check(path, {"RFormosa"}), [])
+
+    def test_extra_columns_and_extra_fields_are_tolerated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text(
+                "run_accession\tstation\tsource_route\tnote\nERR1\tRFormosa\tENA\tfirst\tEXTRA\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(check(path, {"RFormosa"}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
