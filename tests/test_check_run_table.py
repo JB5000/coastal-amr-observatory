@@ -120,5 +120,19 @@ class EmptyAccessionTests(unittest.TestCase):
             self.assertIn("not in frozen stations []", result.stdout)
 
 
+class TabsOnlyRowTests(unittest.TestCase):
+    def test_tabs_only_row_reports_every_empty_column(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, "ERR1\tRFormosa\tENA\n\t\t\n")
+            self.assertEqual(
+                check(path, {"RFormosa"}),
+                [
+                    "row 3: empty run_accession",
+                    "row 3: empty station",
+                    "row 3: empty source_route",
+                ],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
