@@ -58,5 +58,27 @@ class SummarizeRunsCliTests(unittest.TestCase):
 
 
 
+class SummarizeRunsToleranceTests(unittest.TestCase):
+    def test_padded_station_counts_under_clean_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text(
+                "run_accession\tstation\tsource_route\n"
+                "ERR1\t RFormosa \tENA\n"
+                "ERR2\tRFormosa\tENA\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(summarize(path), {"RFormosa": 2})
+
+    def test_crlf_table_summarizes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_bytes(
+                b"run_accession\tstation\tsource_route\r\n"
+                b"ERR1\tBanyuls\tENA\r\nERR2\tBanyuls\tENA\r\nERR3\tRFormosa\tENA\r\n"
+            )
+            self.assertEqual(summarize(path), {"Banyuls": 2, "RFormosa": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
