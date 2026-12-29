@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,31 @@ class FreezeBlockTests(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 freeze_block(path)
+
+
+class FreezeBlockCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text("run_accession\tstation\tsource_route\n" + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "freeze_block.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_prints_freeze_block(self) -> None:
+        result = self._run_cli("ERR1\tRFormosa\tENA\nERR2\tBanyuls\tENA\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("- RFormosa: 1 runs", result.stdout)
+        self.assertIn("- HCMR-1: 0 runs", result.stdout)
+        self.assertIn("- total_runs: 2", result.stdout)
+        self.assertIn("- checker: PASS", result.stdout)
+
+    def test_cli_invalid_table_fails(self) -> None:
+        result = self._run_cli("ERR1\tNowhere\tENA\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
