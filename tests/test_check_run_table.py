@@ -100,5 +100,25 @@ class RunTableToleranceTests(unittest.TestCase):
             self.assertEqual(check(path, {"RFormosa"}), [])
 
 
+class EmptyAccessionTests(unittest.TestCase):
+    def test_two_empty_accessions_are_empty_and_duplicate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, "\tRFormosa\tENA\n\tBanyuls\tENA\n")
+            problems = check(path, {"RFormosa", "Banyuls"})
+            self.assertEqual(sum(1 for p in problems if "empty run_accession" in p), 2)
+            self.assertTrue(any("duplicate run_accession" in p for p in problems))
+
+    def test_cli_empty_stations_rejects_every_station(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, "ERR1\tRFormosa\tENA\n")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_run_table.py"), str(path), "--stations", ""],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("not in frozen stations []", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
