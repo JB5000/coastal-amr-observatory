@@ -66,5 +66,25 @@ class SummarizeMagsCliTests(unittest.TestCase):
 
 
 
+class TierCaseCountingTests(unittest.TestCase):
+    HEADER = (
+        "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\tstation\n"
+    )
+
+    def test_mixed_case_tiers_count_together_in_fixed_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mags.tsv"
+            path.write_text(
+                self.HEADER
+                + "MAG1\t95\t3\ttrue\ttrue\ttrue\t20\tHigh\tRFormosa\n"
+                + "MAG2\t95\t3\ttrue\ttrue\ttrue\t20\tHIGH\tRFormosa\n"
+                + "MAG3\t95\t3\ttrue\ttrue\ttrue\t20\thigh\tRFormosa\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(summary, {"high": 3, "medium": 0, "low": 0, "total": 3})
+            self.assertEqual(list(summary), ["high", "medium", "low", "total"])
+
+
 if __name__ == "__main__":
     unittest.main()
