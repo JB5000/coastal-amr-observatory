@@ -127,5 +127,25 @@ class MagNumericEdgeTests(unittest.TestCase):
             self.assertEqual(check(path), [])
 
 
+class MagEmptyFieldTests(unittest.TestCase):
+    HEADER = (
+        "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\tstation\n"
+    )
+
+    def test_empty_mag_id_and_station_are_reported_per_row(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "mags.tsv"
+            path.write_text(
+                self.HEADER
+                + "\t10\t50\tfalse\tfalse\tfalse\t0\tlow\tRFormosa\n"
+                + "\t10\t50\tfalse\tfalse\tfalse\t0\tlow\t\n",
+                encoding="utf-8",
+            )
+            problems = check(path)
+            self.assertEqual(sum(1 for p in problems if "empty mag_id" in p), 2)
+            self.assertTrue(any("duplicate mag_id" in p for p in problems))
+            self.assertTrue(any("empty station" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
