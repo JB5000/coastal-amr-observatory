@@ -64,5 +64,35 @@ class SummarizeSignalsCliTests(unittest.TestCase):
 
 
 
+class SummarizeSignalsToleranceTests(unittest.TestCase):
+    HEADER = "mag_id\tcontig\tsignal_type\tname\tcontext_note\n"
+
+    def test_padded_mag_and_type_count_under_clean_names(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "signals.tsv"
+            path.write_text(
+                self.HEADER
+                + "MAG1\tctg1\t amr \tgeneX\tctx\n"
+                + " MAG1 \tctg2\tamr\tgeneY\tctx\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                summarize(path),
+                {"by_type": {"amr": 2, "mobile_element": 0}, "mags": 1, "total": 2},
+            )
+
+    def test_crlf_signals_summarize(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "signals.tsv"
+            path.write_bytes(
+                b"mag_id\tcontig\tsignal_type\tname\tcontext_note\r\n"
+                b"MAG1\tctg1\tmobile_element\tIS1\tctx\r\n"
+            )
+            self.assertEqual(
+                summarize(path),
+                {"by_type": {"amr": 0, "mobile_element": 1}, "mags": 1, "total": 1},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
