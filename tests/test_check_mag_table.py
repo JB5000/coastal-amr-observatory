@@ -99,5 +99,33 @@ class MagSpellingAcceptanceTests(unittest.TestCase):
             self.assertEqual(check(path), [])
 
 
+class MagNumericEdgeTests(unittest.TestCase):
+    HEADER = (
+        "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\tstation\n"
+    )
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "mags.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_trna_decimal_spelling_is_a_numeric_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "MAG1\t80\t3\ttrue\ttrue\ttrue\t18.0\tmedium\tRFormosa\n")
+            problems = check(path)
+            self.assertTrue(any("must be numeric" in p for p in problems))
+
+    def test_nan_completeness_is_outside_the_range(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "MAG1\tnan\t3\ttrue\ttrue\ttrue\t20\tmedium\tRFormosa\n")
+            problems = check(path)
+            self.assertTrue(any("outside 0-100" in p for p in problems))
+
+    def test_range_bounds_inclusives_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "MAG1\t100\t0\tfalse\tfalse\tfalse\t0\tmedium\tRFormosa\n")
+            self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
