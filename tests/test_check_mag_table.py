@@ -78,5 +78,26 @@ class CheckMagTableCliTests(unittest.TestCase):
 
 
 
+class MagSpellingAcceptanceTests(unittest.TestCase):
+    HEADER = (
+        "mag_id\tcompleteness\tcontamination\trrna_5s\trrna_16s\trrna_23s\ttrna_count\ttier\tstation\n"
+    )
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "mags.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_high_tier_accepts_case_and_rrna_spellings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "MAG1\t95\t3\tpresent\tY\t1\t20\tHigh\tRFormosa\n")
+            self.assertEqual(check(path), [])
+
+    def test_medium_tier_accepts_uppercase_tier_label(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "MAG1\t80\t3\ttrue\ttrue\ttrue\t20\tMEDIUM\tRFormosa\n")
+            self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
