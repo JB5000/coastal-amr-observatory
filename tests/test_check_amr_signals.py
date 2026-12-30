@@ -90,5 +90,18 @@ class CompositeKeyTests(unittest.TestCase):
             self.assertTrue(any("duplicate signal" in p for p in problems))
 
 
+class SignalCaseAndEmptyTests(unittest.TestCase):
+    def test_uppercase_signal_type_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "MAG1\tctg1\tAMR\tgeneX\tctx\n")
+            problems = check(path)
+            self.assertTrue(any("signal_type 'AMR' not in" in p for p in problems))
+
+    def test_header_only_table_has_no_data_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "")
+            self.assertEqual(check(path), ["signal table has no data rows"])
+
+
 if __name__ == "__main__":
     unittest.main()
