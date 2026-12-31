@@ -134,5 +134,24 @@ class TabsOnlyRowTests(unittest.TestCase):
             )
 
 
+class StationsFlagSpaceTests(unittest.TestCase):
+    def test_cli_stations_with_space_after_comma(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_table(tmp, "ERR1\tRFormosa\tENA\nERR2\tBanyuls\tENA\n")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "check_run_table.py"),
+                    str(path),
+                    "--stations",
+                    "RFormosa, Banyuls",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("OK: run table satisfies", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
