@@ -64,5 +64,26 @@ class FreezeBlockCliTests(unittest.TestCase):
 
 
 
+class FreezeZeroStationTests(unittest.TestCase):
+    def test_absent_stations_are_listed_with_zero_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text(
+                "run_accession\tstation\tsource_route\n"
+                "ERR1\tRFormosa\tENA\nERR2\tRFormosa\tENA\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                freeze_block(path),
+                "## Freeze record (from validated run table)\n"
+                "\n"
+                "- RFormosa: 2 runs\n"
+                "- Banyuls: 0 runs\n"
+                "- HCMR-1: 0 runs\n"
+                "- total_runs: 2\n"
+                "- checker: PASS\n",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
