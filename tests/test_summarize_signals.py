@@ -94,5 +94,19 @@ class SummarizeSignalsToleranceTests(unittest.TestCase):
             )
 
 
+class ByTypeOrderTests(unittest.TestCase):
+    def test_by_type_keeps_fixed_order_with_zero_fill(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "signals.tsv"
+            path.write_text(
+                "mag_id\tcontig\tsignal_type\tname\tcontext_note\n"
+                "MAG1\tctg1\tmobile_element\tIS1\tctx\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(list(summary["by_type"]), ["amr", "mobile_element"])
+            self.assertEqual(summary["by_type"], {"amr": 0, "mobile_element": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
