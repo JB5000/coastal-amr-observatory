@@ -85,5 +85,27 @@ class FreezeZeroStationTests(unittest.TestCase):
             )
 
 
+class FreezeBlockCliInvalidTests(unittest.TestCase):
+    def test_cli_duplicate_accession_fails(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.tsv"
+            path.write_text(
+                "run_accession\tstation\tsource_route\n"
+                "ERR1\tRFormosa\tENA\nERR1\tBanyuls\tENA\n",
+                encoding="utf-8",
+            )
+            script = Path(__file__).resolve().parents[1] / "scripts" / "freeze_block.py"
+            result = subprocess.run(
+                [sys.executable, str(script), str(path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(result.stdout.startswith("FAIL:"))
+            self.assertIn("duplicate run_accession ERR1", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
